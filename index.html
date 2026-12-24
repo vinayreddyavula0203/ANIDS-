@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ANIDS — Autonomous Network Intrusion Detection System | Team QUADCORE</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- Top Command Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="shield-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">
+          ANIDS <span class="badge-mode" id="defenseBadge"><span class="pulse-dot"></span> AUTONOMOUS ACTIVE</span>
+        </div>
+        <div class="brand-sub">Team QUADCORE &bull; AAROHAN 2.0 Innovative Challenge &bull; GRIET</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <span class="status-pill" id="capturePill">MODE: SIMULATION</span>
+      <span class="uptime-pill" id="uptimePill">UPTIME 00:00:00</span>
+      <button class="btn btn-ghost" id="btnToggleSim" title="Pause or resume normal background traffic">Pause Stream</button>
+      <button class="btn btn-ghost" id="btnToggleCapture" title="Toggle live Scapy interface capture">Live Capture</button>
+      <a class="btn btn-outline" href="/api/export/report" download="anids_incident_report.json">Export Report</a>
+      <button class="btn btn-danger-ghost" id="btnReset">Reset Demo</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Toast Banner -->
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid" aria-label="Key telemetry metrics">
+      <div class="kpi-card">
+        <div class="kpi-label">Packets Inspected</div>
+        <div class="kpi-value cyan" id="kpiInspected">0</div>
+        <div class="kpi-foot">Real-time DPI + flow tracking</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Threats Neutralized</div>
+        <div class="kpi-value red" id="kpiThreats">0</div>
+        <div class="kpi-foot">Signature + ML hybrid alerts</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Packets Dropped</div>
+        <div class="kpi-value amber" id="kpiDropped">0</div>
+        <div class="kpi-foot">Blocked at perimeter filter</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active Quarantines</div>
+        <div class="kpi-value red" id="kpiQuarantined">0</div>
+        <div class="kpi-foot">Auto-generated firewall rules</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active Flows</div>
+        <div class="kpi-value emerald" id="kpiFlows">0</div>
+        <div class="kpi-foot">Stateful connection windows</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Avg Inspection Latency</div>
+        <div class="kpi-value emerald" id="kpiLatency">0.00 ms</div>
+        <div class="kpi-foot">Measured per packet</div>
+      </div>
+    </section>
+
+    <!-- Architecture Pipeline Flowchart -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Structured Packet Analysis Pipeline <span class="tag">NIST CSF Aligned</span></h2>
+        <span class="panel-meta">Autonomous detect &rarr; classify &rarr; neutralize loop</span>
+      </div>
+      <div class="pipeline" id="pipelineStages">
+        <div class="stage" id="stage-capture">
+          <div class="stage-step">01</div>
+          <div class="stage-title">Packet Capture</div>
+          <div class="stage-desc">Scapy PCAP / Live Stream</div>
+          <div class="stage-count" id="cnt-capture">0 pkts</div>
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="stage" id="stage-perimeter">
+          <div class="stage-step">02</div>
+          <div class="stage-title">Perimeter Filter</div>
+          <div class="stage-desc">Fast-Path IP Quarantine Check</div>
+          <div class="stage-count" id="cnt-perimeter">0 dropped</div>
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="stage" id="stage-flow">
+          <div class="stage-step">03</div>
+          <div class="stage-title">Flow Aggregator</div>
+          <div class="stage-desc">Rates, Flags &amp; Shannon Entropy</div>
+          <div class="stage-count" id="cnt-flow">0 flows</div>
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="stage stage-accent" id="stage-hybrid">
+          <div class="stage-step">04</div>
+          <div class="stage-title">Hybrid Engine</div>
+          <div class="stage-desc">Signature + Isolation Forest + Softmax</div>
+          <div class="stage-count" id="cnt-hybrid">0 ML evals</div>
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="stage stage-danger" id="stage-mitigate">
+          <div class="stage-step">05</div>
+          <div class="stage-title">Auto Mitigation</div>
+          <div class="stage-desc">RS.MI-1 Firewall Quarantine</div>
+          <div class="stage-count" id="cnt-mitigate">0 actions</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Attack Simulator Control Panel -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Interactive Attack Simulator <span class="tag tag-warn">Live Demo Controls</span></h2>
+        <div class="ip-input-wrap">
+          <label for="customAttackerIp">Optional Attacker IP:</label>
+          <input type="text" id="customAttackerIp" placeholder="Auto (e.g. 203.0.113.88)" />
+        </div>
+      </div>
+      <div class="attack-grid">
+        <button class="attack-btn crit" data-attack="syn_flood">
+          <span class="atk-name">SYN Flood (DDoS)</span>
+          <span class="atk-meta">CRITICAL &bull; Volumetric TCP</span>
+        </button>
+        <button class="attack-btn high" data-attack="port_scan">
+          <span class="atk-name">Port Scan Sweep</span>
+          <span class="atk-meta">HIGH &bull; Nmap Reconnaissance</span>
+        </button>
+        <button class="attack-btn high" data-attack="brute_force">
+          <span class="atk-name">SSH Brute-Force</span>
+          <span class="atk-meta">HIGH &bull; Credential Attack</span>
+        </button>
+        <button class="attack-btn crit" data-attack="sqli">
+          <span class="atk-name">SQL Injection</span>
+          <span class="atk-meta">CRITICAL &bull; DPI Payload</span>
+        </button>
+        <button class="attack-btn med" data-attack="xss">
+          <span class="atk-name">XSS / Traversal</span>
+          <span class="atk-meta">MED/HIGH &bull; Web Exploit</span>
+        </button>
+        <button class="attack-btn high" data-attack="icmp_flood">
+          <span class="atk-name">ICMP Ping Flood</span>
+          <span class="atk-meta">HIGH &bull; Oversized Packets</span>
+        </button>
+        <button class="attack-btn ml" data-attack="exfiltration">
+          <span class="atk-name">Zero-Day Exfiltration</span>
+          <span class="atk-meta">ML ENGINE &bull; High Entropy C2</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Charts + ML Engine Telemetry -->
+    <section class="charts-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Live Network Throughput</h2>
+          <span class="panel-meta" id="throughputMeta">0 pps &bull; 0 kbps</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="throughputChart" height="200"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Detected Threat Breakdown</h2>
+          <span class="panel-meta">Autonomous classifications</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="attackChart" height="200"></canvas>
+        </div>
+      </div>
+
+      <div class="panel ml-panel">
+        <div class="panel-header">
+          <h2>Dual ML Anomaly Engine</h2>
+          <span class="tag tag-emerald">ACTIVE</span>
+        </div>
+        <div class="ml-stats" id="mlStats">
+          <div class="ml-row"><span>Architecture</span><strong id="mlArch">Isolation Forest + Softmax</strong></div>
+          <div class="ml-row"><span>Test Accuracy</span><strong class="emerald" id="mlAcc">--%</strong></div>
+          <div class="ml-row"><span>Training Flows</span><strong id="mlSamples">--</strong></div>
+          <div class="ml-row"><span>Isolation Trees</span><strong id="mlTrees">--</strong></div>
+          <div class="ml-row"><span>Outlier Threshold</span><strong id="mlThresh">--</strong></div>
+          <div class="ml-row"><span>Train Time</span><strong id="mlTrainTime">-- ms</strong></div>
+        </div>
+        <div class="feature-chips" id="featureChips"></div>
+      </div>
+    </section>
+
+    <!-- Alerts & Quarantine Grid -->
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Autonomous Threat Alerts</h2>
+          <span class="panel-meta">Latest 25 incidents</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Source &rarr; Target</th>
+                <th>Threat / Engine</th>
+                <th>Severity</th>
+                <th>Conf.</th>
+                <th>NIST CSF</th>
+              </tr>
+            </thead>
+            <tbody id="alertsBody">
+              <tr><td colspan="6" class="empty">No threats detected yet. Launch an attack above to test autonomous defense.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Active Firewall Quarantines</h2>
+          <form class="manual-block-form" id="manualBlockForm">
+            <input type="text" id="blockIpInput" placeholder="Block IP (e.g. 198.51.100.7)" required />
+            <button type="submit" class="btn btn-danger">Block</button>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Blocked IP</th>
+                <th>Reason &amp; Firewall Rule</th>
+                <th>TTL</th>
+                <th>Drops</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="quarantineBody">
+              <tr><td colspan="5" class="empty">Perimeter clear — no quarantined IPs.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Packet Inspection Feed -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Live Packet Inspection Stream</h2>
+        <div class="filter-group" role="group" aria-label="Filter packets">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="blocked">Blocked</button>
+          <button class="filter-btn" data-filter="allowed">Allowed</button>
+        </div>
+      </div>
+      <div class="table-wrap packets-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Source</th>
+              <th>Destination</th>
+              <th>Proto / Flags</th>
+              <th>Bytes</th>
+              <th>Verdict</th>
+              <th>Payload Sample</th>
+            </tr>
+          </thead>
+          <tbody id="packetsBody">
+            <tr><td colspan="7" class="empty">Waiting for network packets...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>ANIDS Prototype &bull; Team QUADCORE (Annie, Nikitha, Koushik, Poshak)</span>
+    <span>AAROHAN 2.0 &bull; Gokaraju Rangaraju Institute of Engineering and Technology</span>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
